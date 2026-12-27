@@ -1,0 +1,22 @@
+FROM alpine:3.24 AS build
+RUN sed -i 's|https://dl-cdn.alpinelinux.org/alpine|https://mirrors.tuna.tsinghua.edu.cn/alpine|g' /etc/apk/repositories \
+    && apk --timeout 30 add --no-cache cargo rust musl-dev gcc
+WORKDIR /src
+RUN mkdir -p /root/.cargo && printf '%s\n' '[source.crates-io]' 'replace-with = "rsproxy"' '[source.rsproxy]' 'registry = "sparse+https://rsproxy.cn/index/"' > /root/.cargo/config.toml
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+ENV CARGO_HTTP_TIMEOUT=30 CARGO_NET_RETRY=2 CARGO_BUILD_JOBS=2
+RUN --mount=type=cache,target=/root/.cargo/registry --mount=type=cache,target=/src/target cargo build --locked --release && cp target/release/bravia-remote /usr/local/bin/bravia-remote
+
+FROM alpine:3.24
+RUN sed -i 's|https://dl-cdn.alpinelinux.org/alpine|https://mirrors.tuna.tsinghua.edu.cn/alpine|g' /etc/apk/repositories \
+    && apk --timeout 25 add --no-cache libgcc \
+    && addgroup -g 10001 remote && adduser -D -u 10001 -G remote remote \
+    && mkdir -p /home/remote/.android && chown -R remote:remote /home/remote
+COPY --from=build /usr/local/bin/bravia-remote /usr/local/bin/bravia-remote
+COPY --from=build /src/Cargo.lock /usr/local/share/bravia-remote/Cargo.lock
+COPY index.html /usr/local/share/bravia-remote/index.html
+USER remote
+ENV HOME=/home/remote
+EXPOSE 8088
+CMD ["/usr/local/bin/bravia-remote"]

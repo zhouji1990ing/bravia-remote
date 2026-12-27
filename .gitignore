@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+adb-auth/
+adbkey
+adbkey.pub
+*.pem
+*.key
+*.p12
+*.pfx
+target/
+AI-Memory/
+AGENTS.md
+MAINTENANCE.md
+*.log
+.DS_Store
+Thumbs.db
