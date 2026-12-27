@@ -42,9 +42,11 @@ A lightweight, self-hosted web remote for compatible Sony BRAVIA Android TVs. Co
 
    `.env.example` 中的 IP 是文档专用示例地址。部署时必须使用自己的地址，`REMOTE_ORIGIN` 必须与浏览器实际访问的协议、地址及端口一致。
 
-3. 在电视的开发者选项中开启适用的 ADB 调试和 TCP 5555 连接功能。使用 Android Platform Tools 在可信设备上执行 `adb connect <TV_IP>:5555`，在电视上批准该设备的调试授权。将已授权的私钥（通常位于运行 ADB 的用户目录 `.android/adbkey`）复制到 Docker 主机的 `adb-auth/adbkey`。在 Linux Docker 主机上确保容器用户（UID 10001）可读取私钥，同时限制其他用户权限。
+3. 在电视的开发者选项中开启适用的 ADB 调试和 TCP 5555 连接功能。使用 Android Platform Tools 在可信设备上执行 `adb connect <TV_IP>:5555`，在电视上批准该设备的调试授权。此版本已验证使用未加密的 PKCS#8 PEM 格式 RSA 私钥。将已授权的 ADB 私钥（通常位于运行 ADB 的用户目录 `.android/adbkey`）安全转换并保存到 Docker 主机的 `adb-auth/adbkey`。如原始私钥已在 Docker 主机上，可用以下命令转换；若在另一台设备上，则先通过安全通道传输。容器用户（UID 10001）需要读取私钥，同时应限制其他用户权限。
 
    ```sh
+   mkdir -p adb-auth
+   (umask 077; openssl pkcs8 -topk8 -nocrypt -in ~/.android/adbkey -out adb-auth/adbkey)
    sudo chown 10001:10001 adb-auth/adbkey
    sudo chmod 600 adb-auth/adbkey
    ```
